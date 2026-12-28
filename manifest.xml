@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+    <iq:application id="8eadba5a662f495a92e8fa745c26890b" type="datafield"
+        name="@Strings.AppName" entry="RunPathApp" launcherIcon="@Drawables.LauncherIcon"
+        minApiLevel="5.1.0" version="0.2.0">
+        <iq:products><iq:product id="vivoactive5"/></iq:products>
+        <iq:permissions>
+            <iq:uses-permission id="Background"/>
+            <iq:uses-permission id="Communications"/>
+            <iq:uses-permission id="DataFieldAlert"/>
+            <iq:uses-permission id="Positioning"/>
+        </iq:permissions>
+        <iq:languages><iq:language>eng</iq:language></iq:languages>
+        <iq:barrels/>
+    </iq:application>
+</iq:manifest>

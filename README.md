@@ -1,0 +1,243 @@
+# RunPath: map and directions for the vívoactive 5
+
+Draw a running route on your Android phone, send it to your Garmin vívoactive 5, and
+follow it on a map **inside Garmin's own Run activity**. The phone can stay at home.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/phone-route.png" width="230" alt="Android app with a route drawn on OpenStreetMap"></td>
+    <td align="center"><img src="docs/images/watch-map.png" width="300" alt="Watch showing the route, a park, a lake and buildings"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>1. Draw it on the phone</b></td>
+    <td align="center"><b>2. Follow it on the watch</b></td>
+  </tr>
+</table>
+
+> **Status: 0.2.0, early version.** Tested with Garmin's simulator and an Android
+> emulator, not yet on a real watch and phone. Try it on a short, familiar route first.
+
+## What it does
+
+- **Map on the watch** with streets, paths, water, buildings and parks, and five zoom levels.
+- **Next turn** with its distance, and the distance left.
+- **Off-route warning** with the way back.
+- **Vibration:** left = one long, right = two short, off route = three.
+- **New path:** run freely, and the run is saved as a route to follow later.
+- **Up to 12 routes** on the watch, 5 of them recorded on the watch itself.
+- **Garmin records your run as usual.** RunPath is one more data screen.
+
+## Tutorial
+
+There is no download yet, so you build both apps yourself:
+[1. Watch app](#1-install-the-watch-app) ·
+[2. Android app](#2-install-the-android-app) ·
+[3. Draw a route](#3-draw-a-route) ·
+[4. Send it](#4-send-it-to-the-watch) ·
+[5. Run](#5-run)
+
+### 1. Install the watch app
+
+You need Linux, Java, OpenSSL and the
+[Garmin Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) with the
+vívoactive 5 device files (choose them in Garmin's SDK Manager).
+
+1. Build the app. The first build also creates your own signing key in `.private/`.
+
+   ```bash
+   git clone https://github.com/Remydevbio/VivoActive5_GPSmap.git
+   cd VivoActive5_GPSmap
+   scripts/build.sh device
+   ```
+
+   If the SDK is not found, set `CONNECTIQ_SDK` to its folder.
+2. Connect the watch by USB and copy `bin/RunPath.prg` to its `GARMIN/APPS` folder.
+   Then disconnect the watch.
+3. On the watch, open **Run**, then its settings > **Data Screens**. Add a screen with
+   **one field** and choose **Connect IQ > RunPath**.
+4. Optional: allow RunPath under Run settings > **Alerts > Connect IQ**. You then see
+   turns while another data screen is in front.
+
+### 2. Install the Android app
+
+You need Android 8 or later on the phone, with the **Garmin Connect** app paired to your
+watch. To build, you need JDK 21 and the Android SDK (platform 37.2).
+
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+Copy `app/build/outputs/apk/debug/app-debug.apk` to the phone and open it. Android asks
+you to allow installing from that source. To make a signed release instead, see
+[android/README.md](android/README.md#build).
+
+### 3. Draw a route
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/phone-start.png" width="230" alt="Unfinished route with a green start point"></td>
+    <td align="center"><img src="docs/images/phone-route.png" width="230" alt="Finished loop"></td>
+    <td align="center"><img src="docs/images/phone-send.png" width="230" alt="Send window with a name and the Simple map switch"></td>
+  </tr>
+  <tr>
+    <td align="center">Tap your points</td>
+    <td align="center">Close the loop</td>
+    <td align="center">Name it and send it</td>
+  </tr>
+</table>
+
+1. Find your area with the search field or the location button.
+2. Tap the map where you want to start, then tap the next points. With **Follow paths**
+   on, the route follows real paths and streets. Turn it off for straight lines.
+3. Finish with **Close loop**, or with **There and back** to return the same way.
+
+Tap a point to move or remove it. **Undo** goes back one step. The list button opens
+your saved routes and **Import GPX**.
+
+### 4. Send it to the watch
+
+1. Tap **Send to watch** and give the route a name.
+2. Turn on **Simple map** if you want a faster transfer. It leaves out buildings and parks.
+3. Keep the watch close until the phone says **On the watch**.
+
+This step needs internet on the phone, to download the map around your route. The run
+itself needs neither the phone nor internet.
+
+### 5. Run
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/watch-chooser.png" width="220" alt="Route chooser"></td>
+    <td align="center"><img src="docs/images/watch-map.png" width="220" alt="Map with the next turn"></td>
+    <td align="center"><img src="docs/images/watch-off-route.png" width="220" alt="Red off-route warning"></td>
+  </tr>
+  <tr>
+    <td align="center">Choose the route</td>
+    <td align="center">Follow the orange line</td>
+    <td align="center">Off route: the red line leads back</td>
+  </tr>
+</table>
+
+1. Open **Run** and go to the RunPath screen. The route chooser is open.
+2. Pick a route with the arrows, then tap **Tap here to go**.
+3. Start the run as always. The top shows the next turn, the bottom the distance left.
+
+| Where | Tap | Result |
+|---|---|---|
+| Route chooser | left / right arrow | previous / next route, or **New path** |
+| Route chooser | the map | reverse the route |
+| Route chooser | bottom text | go (it also closes 20 seconds after the start) |
+| Map | top | open the route chooser |
+| Map | right half (**+**) | zoom in |
+| Map | left half (**−**) | zoom out |
+
+Distances are in kilometres or miles, as set on the watch.
+
+## Zoom
+
+The map gets simpler as you zoom out, so it stays readable.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/watch-zoom-40.png" width="150" alt="Zoom 40 m"></td>
+    <td align="center"><img src="docs/images/watch-zoom-80.png" width="150" alt="Zoom 80 m"></td>
+    <td align="center"><img src="docs/images/watch-zoom-150.png" width="150" alt="Zoom 150 m"></td>
+    <td align="center"><img src="docs/images/watch-zoom-300.png" width="150" alt="Zoom 300 m"></td>
+    <td align="center"><img src="docs/images/watch-zoom-700.png" width="150" alt="Zoom 700 m"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>40 m</b></td>
+    <td align="center"><b>80 m</b></td>
+    <td align="center"><b>150 m</b> (start)</td>
+    <td align="center"><b>300 m</b></td>
+    <td align="center"><b>700 m</b></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="3">everything</td>
+    <td align="center">no buildings or small paths</td>
+    <td align="center">main roads, water, green areas</td>
+  </tr>
+</table>
+
+In a dense city the watch draws streets first and may leave out some buildings.
+
+## Simple map
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/watch-zoom-150.png" width="220" alt="Detailed map"></td>
+    <td align="center"><img src="docs/images/watch-simple.png" width="220" alt="Simple map"></td>
+  </tr>
+  <tr>
+    <td align="center">Detailed</td>
+    <td align="center">Simple</td>
+  </tr>
+</table>
+
+Choose it on the phone when you send a route, or on the watch in the Run settings, under
+the RunPath field. The same menu has north up, vibration and deleting routes. Some
+watches may not show this menu; then use the switch on the phone.
+
+## If something does not work
+
+| Problem | Try |
+|---|---|
+| "Install the Garmin Connect app…" | Install Garmin Connect and pair the watch there first. |
+| The watch does not answer | Keep it close, check that Garmin Connect is connected, then **Try again**. |
+| "Street map not available" | The free map servers are busy. Wait a minute and try again, or send without streets. |
+| RunPath is not in the list on the watch | Check that the file is in `GARMIN/APPS`, then restart the watch. |
+| No position on the map | Wait outdoors until Garmin shows a GPS signal. |
+
+## Battery
+
+RunPath is built to be light; its real battery use has not been measured yet.
+
+- It uses the GPS position that the Run activity already has. It never turns on GPS, the
+  backlight or Bluetooth itself.
+- The map is redrawn only after you moved about 6 pixels or turned 8°.
+- Thin lines on black suit the AMOLED screen.
+
+## Privacy
+
+No account, no tracking, no server of our own. The phone app asks free OpenStreetMap
+services for maps, routes and search results; [this table](android/README.md#privacy)
+shows what each one receives. The watch app sends nothing to the internet.
+
+## Routes from a computer
+
+Without the Android app, put GPX files in `routes/` and build them into the watch app.
+Git ignores your routes, so they are not published by accident.
+
+```bash
+python3 tools/gpx2watch.py routes/loop.gpx --fetch-map --bundle mine
+scripts/build.sh device
+```
+
+`--fetch-map` sends the area of your route to the public Overpass server. Leave it out
+for a route without streets, or use `--osm file.json` with saved data. `--simple` makes
+a simple map.
+
+## Development
+
+```bash
+scripts/simulator.sh       # Garmin simulator (--headless: no window)
+scripts/test.sh            # watch unit tests, needs the simulator running
+cd android && ./gradlew testDebugUnitTest lintDebug
+```
+
+| Folder | Content |
+|---|---|
+| `source/`, `resources/` | watch app (Monkey C) |
+| `android/` | [Android app](android/README.md) (Kotlin, Jetpack Compose) |
+| `docs/PROTOCOL.md` | [messages between phone and watch](docs/PROTOCOL.md) |
+| `tools/gpx2watch.py` | GPX to watch converter |
+| `tests/`, `bundled/test/` | watch tests and their route in a public park |
+
+Keep `.private/`: an update needs the same signing key. Never publish that folder.
+
+## Credits
+
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL.
+Tiles by OpenFreeMap, routing by FOSSGIS e.V. The pictures show a route in the
+Vondelpark, Amsterdam. This project is not affiliated with Garmin.

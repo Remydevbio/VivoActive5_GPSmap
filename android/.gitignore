@@ -1,0 +1,16 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+keystore.properties
+code_log/
+code_logs/
+*.log
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
