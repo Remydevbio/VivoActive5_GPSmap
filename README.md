@@ -29,7 +29,9 @@ follow it on a map **inside Garmin's own Run activity**. The phone can stay at h
 
 ## Tutorial
 
-There is no download yet, so you build both apps yourself:
+**[Download RunPath 0.2.0](https://github.com/Remydevbio/VivoActive5_GPSmap/releases/tag/v0.2.0)**:
+`RunPath.prg` for the watch and `RunPath.apk` for the phone.
+
 [1. Watch app](#1-install-the-watch-app) ·
 [2. Android app](#2-install-the-android-app) ·
 [3. Draw a route](#3-draw-a-route) ·
@@ -38,39 +40,19 @@ There is no download yet, so you build both apps yourself:
 
 ### 1. Install the watch app
 
-You need Linux, Java, OpenSSL and the
-[Garmin Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) with the
-vívoactive 5 device files (choose them in Garmin's SDK Manager).
-
-1. Build the app. The first build also creates your own signing key in `.private/`.
-
-   ```bash
-   git clone https://github.com/Remydevbio/VivoActive5_GPSmap.git
-   cd VivoActive5_GPSmap
-   scripts/build.sh device
-   ```
-
-   If the SDK is not found, set `CONNECTIQ_SDK` to its folder.
-2. Connect the watch by USB and copy `bin/RunPath.prg` to its `GARMIN/APPS` folder.
-   Then disconnect the watch.
-3. On the watch, open **Run**, then its settings > **Data Screens**. Add a screen with
+1. Connect the watch to your computer by USB and copy `RunPath.prg` to its `GARMIN/APPS`
+   folder. Then disconnect the watch.
+2. On the watch, open **Run**, then its settings > **Data Screens**. Add a screen with
    **one field** and choose **Connect IQ > RunPath**.
-4. Optional: allow RunPath under Run settings > **Alerts > Connect IQ**. You then see
+3. Optional: allow RunPath under Run settings > **Alerts > Connect IQ**. You then see
    turns while another data screen is in front.
 
 ### 2. Install the Android app
 
-You need Android 8 or later on the phone, with the **Garmin Connect** app paired to your
-watch. To build, you need JDK 21 and the Android SDK (platform 37.2).
+You need Android 8 or later, and the **Garmin Connect** app paired to your watch.
 
-```bash
-cd android
-./gradlew assembleDebug
-```
-
-Copy `app/build/outputs/apk/debug/app-debug.apk` to the phone and open it. Android asks
-you to allow installing from that source. To make a signed release instead, see
-[android/README.md](android/README.md#build).
+1. Open `RunPath.apk` on the phone.
+2. Android asks you to allow installing from that source. Allow it, then tap **Install**.
 
 ### 3. Draw a route
 
@@ -218,6 +200,32 @@ scripts/build.sh device
 for a route without streets, or use `--osm file.json` with saved data. `--simple` makes
 a simple map.
 
+## Build it yourself
+
+**Watch:** you need Linux, Java, OpenSSL and the
+[Garmin Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) with the
+vívoactive 5 device files (choose them in Garmin's SDK Manager).
+
+```bash
+git clone https://github.com/Remydevbio/VivoActive5_GPSmap.git
+cd VivoActive5_GPSmap
+scripts/build.sh device    # creates bin/RunPath.prg
+```
+
+The first build creates your own signing key in `.private/`. If the SDK is not found,
+set `CONNECTIQ_SDK` to its folder.
+
+**Phone:** you need JDK 21 and the Android SDK (platform 37.2).
+
+```bash
+cd android
+./gradlew assembleDebug    # creates app/build/outputs/apk/debug/app-debug.apk
+```
+
+Android does not install your own build over the downloaded app, because the signing keys
+differ. Uninstall one first; this deletes the routes saved on the phone. For a signed
+release, see [android/README.md](android/README.md#build).
+
 ## Development
 
 ```bash
@@ -236,7 +244,10 @@ cd android && ./gradlew testDebugUnitTest lintDebug
 
 Keep `.private/`: an update needs the same signing key. Never publish that folder.
 
-## Credits
+## Licence and credits
+
+RunPath is free to use, change and share under the [MIT licence](LICENSE). Libraries and
+map data have [their own terms](THIRD_PARTY.md).
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL.
 Tiles by OpenFreeMap, routing by FOSSGIS e.V. The pictures show a route in the
