@@ -4,6 +4,7 @@ bin/
 __pycache__/
 *.pyc
 *.prg
+!downloads/*.prg
 *.iq
 *.prg.debug.xml
 # Personal routes reveal where you run: never commit them.

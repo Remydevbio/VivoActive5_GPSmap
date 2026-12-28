@@ -29,8 +29,9 @@ follow it on a map **inside Garmin's own Run activity**. The phone can stay at h
 
 ## Tutorial
 
-**[Download RunPath 0.2.0](https://github.com/Remydevbio/VivoActive5_GPSmap/releases/tag/v0.2.0)**:
-`RunPath.prg` for the watch and `RunPath.apk` for the phone.
+**Download RunPath 0.2.0:**
+[RunPath.prg](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.prg) for the watch and
+[RunPath.apk](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.apk) for the phone (21 MB).
 
 [1. Watch app](#1-install-the-watch-app) ·
 [2. Android app](#2-install-the-android-app) ·
@@ -238,6 +239,7 @@ cd android && ./gradlew testDebugUnitTest lintDebug
 |---|---|
 | `source/`, `resources/` | watch app (Monkey C) |
 | `android/` | [Android app](android/README.md) (Kotlin, Jetpack Compose) |
+| `downloads/` | the finished apps |
 | `docs/PROTOCOL.md` | [messages between phone and watch](docs/PROTOCOL.md) |
 | `tools/gpx2watch.py` | GPX to watch converter |
 | `tests/`, `bundled/test/` | watch tests and their route in a public park |
