@@ -100,23 +100,43 @@ drawing. **Save** keeps the route on the phone.
 </table>
 
 - **New route** starts with an empty map. Your saved routes stay in the list.
-- The list button opens your saved routes and **Import GPX**.
 - A saved or imported route does not change when you tap the map. Tap **Edit** first.
   **Cancel** brings the saved route back.
-- **Export GPX** saves the route as a file that Garmin Connect, Strava and other apps can open.
+
+#### Your routes and GPX files
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/phone-list.png" width="230" alt="List of saved routes with Import GPX and New route"></td>
+    <td align="center"><img src="docs/images/phone-export.png" width="230" alt="Android's save screen with the file name Park loop.gpx"></td>
+  </tr>
+  <tr>
+    <td align="center">The list button</td>
+    <td align="center">Choose where to save the GPX file</td>
+  </tr>
+</table>
+
+- **Open:** tap the list button, then a route. The bin deletes it from the phone only.
+- **Import GPX:** tap the list button, then **Import GPX**.
+- **Export GPX:** open a saved route, tap **Export GPX** and choose a folder. GPX is the usual
+  format for sharing routes between running apps.
+- **On the watch:** at the bottom of the list, **Show** lists the routes on your watch, and you
+  can delete them there. Routes recorded on the watch cannot be copied to the phone yet.
 
 #### Choose the map
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/phone-layers.png" width="230" alt="Menu with Streets, Terrain, Cycling and Satellite"></td>
-    <td align="center"><img src="docs/images/phone-satellite.png" width="230" alt="Aerial photo of the Tuileries in Paris with street names and a route"></td>
-    <td align="center"><img src="docs/images/phone-terrain.png" width="230" alt="Terrain map"></td>
+    <td align="center"><img src="docs/images/phone-layers.png" width="190" alt="Menu with Streets, Terrain, Cycling and Satellite"></td>
+    <td align="center"><img src="docs/images/phone-terrain.png" width="190" alt="Terrain map"></td>
+    <td align="center"><img src="docs/images/phone-cycling.png" width="190" alt="Cycling map"></td>
+    <td align="center"><img src="docs/images/phone-satellite.png" width="190" alt="Aerial photo of the Tuileries in Paris with street names and a route"></td>
   </tr>
   <tr>
     <td align="center">The layers button</td>
-    <td align="center">Satellite (Paris)</td>
     <td align="center">Terrain</td>
+    <td align="center">Cycling</td>
+    <td align="center">Satellite (Paris)</td>
   </tr>
 </table>
 
@@ -169,16 +189,56 @@ itself needs neither the phone nor internet.
 
 Distance and pace are in kilometres or miles, as set on the watch.
 
+#### Run a route the other way round
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/watch-chooser.png" width="220" alt="Park loop with arrows in the drawn direction"></td>
+    <td align="center"><img src="docs/images/watch-reversed.png" width="220" alt="Park loop reversed, with the arrows the other way"></td>
+  </tr>
+  <tr>
+    <td align="center">As drawn</td>
+    <td align="center">Reversed</td>
+  </tr>
+</table>
+
+In the route chooser, tap the map. Tap it again to turn it back. The arrows show the direction.
+
+#### Record a new path
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/watch-new-path.png" width="220" alt="New path in the route chooser"></td>
+    <td align="center"><img src="docs/images/watch-new-path-run.png" width="220" alt="Running a new path: the way behind the runner is orange"></td>
+    <td align="center"><img src="docs/images/watch-recorded.png" width="220" alt="The recorded run in the route chooser, with its date and time"></td>
+  </tr>
+  <tr>
+    <td align="center">Choose <b>New path</b></td>
+    <td align="center">Run where you like</td>
+    <td align="center">Follow it next time</td>
+  </tr>
+</table>
+
+1. In the route chooser, tap an arrow until you see **New path**, then **Tap here to go**.
+2. Run. The map shows your way behind you, your pace and the distance. There are no streets
+   here, because the street map comes with a route from the phone.
+3. When you stop the run, it is saved as a route with its date and time. It must be at least
+   100 m long.
+
+The watch keeps your last 5 recorded runs. A new one replaces the oldest.
+
 #### Change your route on the way
 
 <table>
   <tr>
     <td align="center"><img src="docs/images/watch-menu.png" width="220" alt="Menu with Change route, Other route and Back to map"></td>
     <td align="center"><img src="docs/images/watch-my-way.png" width="220" alt="My way: the run in orange, the old route dimmed"></td>
+    <td align="center"><img src="docs/images/watch-follow.png" width="220" alt="Menu with Follow route, Other route and Back to map"></td>
   </tr>
   <tr>
     <td align="center">Tap the top of the map</td>
     <td align="center">Your way in orange, the old route dimmed</td>
+    <td align="center">Tap the top again to go back</td>
   </tr>
 </table>
 
@@ -244,6 +304,7 @@ watches may not show this menu; then use the switch on the phone.
 | "Street map not available" | The free map servers are busy. Wait a minute and try again, or send without streets. |
 | RunPath is not in the list on the watch | Check that the file is in `GARMIN/APPS`, then restart the watch. |
 | The map does not turn at once | It needs a few metres of running to know your direction. Standing still, it does not turn. |
+| "Cannot open this route" on the watch | The watch tries again every second. If it stays, choose another route, or send this one again from the phone. |
 | No position on the map | Wait outdoors until Garmin shows a GPS signal. |
 
 ## Battery

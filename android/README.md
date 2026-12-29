@@ -5,6 +5,8 @@ directions, to RunPath on a vívoactive 5. The phone is not needed during the ru
 
 ## Use
 
+The [tutorial](../README.md#3-draw-a-route) shows these steps with pictures.
+
 1. Find your area with the search field or the location button.
 2. Tap the start, then the next points. The route follows real paths and streets;
    turn **Follow paths** off to draw straight lines.
