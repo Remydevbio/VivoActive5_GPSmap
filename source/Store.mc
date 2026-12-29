@@ -64,6 +64,7 @@ module Store {
         var idx = index();
         var out = [entry] as Array;
         var own = entry[E_OWN] ? 1 : 0;
+        var sel = selected();
         for (var i = 0; i < idx.size(); i++) {
             var e = idx[i] as Array;
             if (e[E_ID] == entry[E_ID]) {
@@ -72,7 +73,8 @@ module Store {
                 continue;
             }
             if (e[E_OWN]) { own++; }
-            if (out.size() >= MAX_ROUTES || (e[E_OWN] && own > MAX_OWN)) {
+            // Never the selected one: it may be in use right now.
+            if (e[E_ID] != sel && (out.size() >= MAX_ROUTES || (e[E_OWN] && own > MAX_OWN))) {
                 dropData(e);
             } else {
                 out.add(e);

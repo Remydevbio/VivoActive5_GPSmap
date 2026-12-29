@@ -1,10 +1,27 @@
 package com.remydevbio.runpath.core
 
 import java.io.InputStream
+import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
 object Gpx {
+    /** A GPX 1.1 track, which Garmin Connect, Strava and other apps can open. */
+    fun write(name: String, pts: List<P>): String = buildString {
+        append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+        append("<gpx version=\"1.1\" creator=\"RunPath\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+        append("<trk><name>").append(text(name)).append("</name><trkseg>\n")
+        // Never the decimal comma of the phone's language.
+        for (p in pts) append(String.format(Locale.ROOT, "<trkpt lat=\"%.7f\" lon=\"%.7f\"/>\n", p.lat, p.lon))
+        append("</trkseg></trk>\n</gpx>\n")
+    }
+
+    /** A file name every phone and computer accepts. */
+    fun fileName(name: String): String =
+        name.map { if (it < ' ' || it in "\\/:*?\"<>|") '_' else it }.joinToString("").trim(' ', '.').ifEmpty { "Route" } + ".gpx"
+
+    private fun text(s: String) = s.filter { it >= ' ' }.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
     /** Name and points of the first track, route or list of waypoints; null if there is none. */
     fun read(input: InputStream): Pair<String?, List<P>>? {
         val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true; isExpandEntityReferences = false }

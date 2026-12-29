@@ -249,6 +249,111 @@ module T {
     return true;
 }
 
+//! Runs from (x, y) in a direction for some seconds at 3 m/s, with GPS error.
+//! Returns the most the map turned away from that direction after the first 24 m.
+module Runner {
+    var x as Float = 0.0;
+    var y as Float = 0.0;
+    function go(c as Course, deg as Number, seconds as Number, error as Float, along as Float?) as Float {
+        var a = Math.toRadians(deg).toFloat();
+        var most = 0.0;
+        for (var i = 0; i < seconds; i++) {
+            x += 3 * Math.sin(a);
+            y += 3 * Math.cos(a);
+            c.update((x + error * Math.sin(i * 0.9)).toFloat(), (y + error * Math.cos(i * 0.7)).toFloat(), true, along);
+            var off = Math.toDegrees(Geo.turn(a, c.shown)).abs();
+            if (i >= 8 && off > most) { most = off; }
+        }
+        return most.toFloat();
+    }
+}
+
+(:test) function mapFollowsMovementNotNoise(l as Logger) as Boolean {
+    var c = new Course();
+    Runner.x = 0.0; Runner.y = 0.0;
+    var north = Runner.go(c, 0, 60, 1.5, null);
+    var corner = Runner.go(c, 90, 40, 1.5, null);
+    var back = Runner.go(c, 270, 40, 1.5, null);
+    l.debug("north " + north + ", corner " + corner + ", back " + back);
+    Test.assert(north < 15 && corner < 15);
+    Test.assert(T.near(Math.toDegrees(Geo.turn(-1.571, c.shown)), 0, 15));
+    // On the route the direction of the route is used, whatever the GPS error.
+    Runner.go(c, 0, 10, 3.0, 0.0);
+    var kept = c.shown;
+    Test.assert(Runner.go(c, 0, 60, 3.0, 0.0) < 3 && T.near(kept, c.shown, 0.06));
+    // Running against the route, or across it, must not turn the map to the route.
+    Test.assert(Runner.go(c, 0, 20, 0.0, 3.1416) < 3);
+    Test.assert(Runner.go(c, 0, 20, 0.0, 1.571) < 3);
+    // Standing still: GPS wanders, the map does not.
+    kept = c.shown;
+    for (var i = 0; i < 100; i++) { c.update(Runner.x + (i % 25), Runner.y - (i % 17), false, null); }
+    return c.shown == kept;
+}
+
+(:test) function routeDirectionTurnsAtTheCorner(l as Logger) as Boolean {
+    var n = new Nav(T.route([0, 0, 0, 200, 200, 200], null, false));
+    n.update(0.0, 0.0);
+    Test.assert(T.near(n.direction() as Float, 0, 0.01));
+    n.update(0.0, 100.0);
+    Test.assert(T.near(n.direction() as Float, 0, 0.01));
+    n.update(0.0, 199.0);
+    Test.assert(T.near(n.direction() as Float, 0.785, 0.2));
+    n.update(20.0, 200.0);
+    Test.assert(T.near(n.direction() as Float, 1.571, 0.01));
+    n = new Nav(T.route([0, 0, 0, 200, 0, 0], null, false));      // the turning point
+    n.update(0.0, 100.0);
+    n.update(0.0, 199.0);
+    n.update(0.0, 200.0);
+    var d = n.direction();                                       // 7 m each way is the same place
+    return d == null || T.near(Math.sin(d), 0, 0.01);
+}
+
+(:test) function paceIsReadable(l as Logger) as Boolean {
+    l.debug(Ui.pace(3.0));
+    return "5:35".equals(Ui.minutes(3.0, 1000.0)) && "5:00".equals(Ui.minutes(3.34, 1000.0))
+        && "8:55".equals(Ui.minutes(3.0, 1609.344)) && "--:--".equals(Ui.minutes(0.1, 1000.0));
+}
+
+//! Leaves the route on purpose, comes back and follows it again.
+(:test) function ownWayIsRecordedAndSaved(l as Logger) as Boolean {
+    Application.Storage.clearValues();
+    var h = T.header(9, 0);
+    h["pts"] = T.b64(T.raw([0, 0, 0, 1000]));
+    Receiver.handle(h);
+    Receiver.handle({ "t" => "end", "id" => 9 });
+    var f = new PathField();
+    f.onTimerStart();
+    f.tapped(195, 370);                                // close the route chooser
+    var m = 1.0d / 111194.93d;
+    for (var i = 0; i <= 100; i++) { f.moved(i * 3 * m, 0.0d, true); }
+    var n = f.nav as Nav;
+    Test.assert(n.state == Nav.ON && T.near(n.along, 300, 3));
+    f.saveOwnPath();
+    Test.assertEqual(Store.index().size(), 1);         // the route was simply followed: nothing to save
+    f.tapped(195, 40);                                 // menu
+    f.tapped(195, 40);                                 // Change route
+    Test.assert(f.free);
+    for (var i = 1; i <= 60; i++) { f.moved(300 * m, i * 3 * m, true); }
+    Test.assert(n.state == Nav.ON);                    // 180 m away, and no off-route alarm
+    f.tapped(195, 40);
+    f.tapped(195, 40);                                 // Follow route
+    Test.assert(!f.free && n.state == Nav.OFF);
+    f.moved(300 * m, 180 * m, true);
+    Test.assert(T.near(n.dist, 180, 3));
+    for (var i = 60; i >= 0; i--) { f.moved(500 * m, i * 3 * m, true); }
+    Test.assert(n.state == Nav.ON && T.near(n.along, 500, 5));
+    f.onTimerStop();
+    Test.assertEqual(Store.index().size(), 2);
+    var own = Store.index()[0] as Array;
+    l.debug("saved " + own[Store.E_LEN] + " m");
+    Test.assert(own[Store.E_OWN] && T.near(own[Store.E_LEN] as Number, 300 + 180 + 200 + 180, 25));
+    f.tapped(195, 40);
+    f.tapped(195, 200);                                // Other route: the chooser
+    f.tapped(195, 370);
+    f.onTimerReset();
+    return Store.selected() == 9 && !f.free && !f.rec.started();
+}
+
 (:test) function tapsZoomInAndOut(l as Logger) as Boolean {
     Application.Storage.clearValues();
     var f = new PathField();

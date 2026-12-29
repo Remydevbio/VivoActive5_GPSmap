@@ -80,6 +80,7 @@ import com.remydevbio.runpath.OnWatch
 import com.remydevbio.runpath.R
 import com.remydevbio.runpath.Sending
 import com.remydevbio.runpath.Ui
+import com.remydevbio.runpath.core.Gpx
 import com.remydevbio.runpath.core.Saved
 import com.remydevbio.runpath.core.km
 
@@ -173,6 +174,8 @@ private fun Search(vm: MainViewModel, ui: Ui) {
 @Composable
 private fun Controls(vm: MainViewModel, ui: Ui, onRoutes: () -> Unit, onAsk: (Ask) -> Unit, onCancel: () -> Unit) {
     val plan = ui.plan
+    // Android does not know the GPX type and would name a second file "Loop.gpx (1)" instead of "Loop (1).gpx".
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { if (it != null) vm.exportGpx(it) }
     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val sel = ui.selected
         if (sel != null) {
@@ -207,7 +210,10 @@ private fun Controls(vm: MainViewModel, ui: Ui, onRoutes: () -> Unit, onAsk: (As
                 OutlinedButton({ vm.new() }, Modifier.weight(1f)) { IconLabel(R.drawable.ic_add, "New route") }
                 OutlinedButton({ vm.startEditing() }, Modifier.weight(1f)) { IconLabel(R.drawable.ic_edit, "Edit") }
             }
-            Button({ vm.connect(); onAsk(Ask.Send) }, Modifier.fillMaxWidth(), enabled = plan.ready) { Text("Send to watch") }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton({ export.launch(Gpx.fileName(ui.name)) }, Modifier.weight(1f), enabled = plan.ready) { IconLabel(R.drawable.ic_export, "Export GPX") }
+                Button({ vm.connect(); onAsk(Ask.Send) }, Modifier.weight(1f), enabled = plan.ready) { Text("Send to watch") }
+            }
             return@Column
         }
         // Wraps instead of scrolling, so no action is hidden.

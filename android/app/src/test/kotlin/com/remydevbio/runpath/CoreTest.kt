@@ -12,6 +12,7 @@ import com.remydevbio.runpath.core.Turn
 import com.remydevbio.runpath.core.WatchEncoder
 import com.remydevbio.runpath.core.WatchError
 import com.remydevbio.runpath.core.freeName
+import com.remydevbio.runpath.core.metres
 import com.remydevbio.runpath.net.Osm
 import com.remydevbio.runpath.net.Tiles
 import java.util.Base64
@@ -193,6 +194,22 @@ class CoreTest {
         assertEquals(listOf(P(1.0, 2.0), P(1.0, 3.0)), Osm.parseMap(json.reader(), true).single().pts)
         assertTrue(Osm.parseMap("""{"elements":[]}""".reader(), true).isEmpty())
         assertThrows(org.json.JSONException::class.java) { Osm.parseMap(json.dropLast(30).reader(), true) }
+    }
+
+    @Test fun exportedGpxComesBackTheSame() {
+        val (_, pts) = Gpx.read(res("park.gpx"))!!
+        val old = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.FRANCE)
+            val (name, back) = Gpx.read(Gpx.write("Tom & <Jo>'s \"loop\" é", pts).byteInputStream())!!
+            assertEquals("Tom & <Jo>'s \"loop\" é", name)
+            assertEquals(pts.size, back.size)
+            pts.zip(back).forEach { (a, b) -> assertTrue(metres(a, b) < 0.02) }
+        } finally {
+            java.util.Locale.setDefault(old)
+        }
+        assertEquals("a_b_c.gpx", Gpx.fileName("a/b:c"))
+        assertEquals("Route.gpx", Gpx.fileName(" .. "))
     }
 
     @Test fun badGpxIsRefused() {

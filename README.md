@@ -14,24 +14,30 @@ follow it on a map **inside Garmin's own Run activity**. The phone can stay at h
   </tr>
 </table>
 
-> **Status: early version.** Tested with Garmin's simulator and an Android
-> emulator, not yet on a real watch and phone. Try it on a short, familiar route first.
+> **Status: early version.** Used on a real watch for the first time with 0.2.0; what that run
+> showed is fixed in 0.4.0, which is tested with Garmin's simulator and an Android emulator so far.
+> Try it on a short, familiar route first.
 
 ## What it does
 
 - **Map on the watch** with streets, paths, water, buildings and parks, and five zoom levels.
-- **Next turn** with its distance, and the distance left.
+- **The map points where you run.** It follows your movement, not the watch's compass, so
+  swinging your arms does not turn it.
+- **Next turn** with its distance, your **current pace**, and the distance left.
 - **Off-route warning** with the way back.
 - **Vibration:** left = one long, right = two short, off route = three.
+- **Change route while running:** go your own way without warnings, and the changed route is
+  saved.
 - **New path:** run freely, and the run is saved as a route to follow later.
+- **GPX import and export** on the phone.
 - **Up to 12 routes** on the watch, 5 of them recorded on the watch itself.
 - **Garmin records your run as usual.** RunPath is one more data screen.
 
 ## Tutorial
 
 **Download:**
-[RunPath.prg](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.prg) 0.2.0 for the watch and
-[RunPath.apk](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.apk) 0.3.1 for the phone (21 MB).
+[RunPath.prg](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.prg) 0.4.0 for the watch and
+[RunPath.apk](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.apk) 0.4.0 for the phone (21 MB).
 
 [1. Watch app](#1-install-the-watch-app) ·
 [2. Android app](#2-install-the-android-app) ·
@@ -97,6 +103,7 @@ drawing. **Save** keeps the route on the phone.
 - The list button opens your saved routes and **Import GPX**.
 - A saved or imported route does not change when you tap the map. Tap **Edit** first.
   **Cancel** brings the saved route back.
+- **Export GPX** saves the route as a file that Garmin Connect, Strava and other apps can open.
 
 #### Choose the map
 
@@ -148,18 +155,40 @@ itself needs neither the phone nor internet.
 
 1. Open **Run** and go to the RunPath screen. The route chooser is open.
 2. Pick a route with the arrows, then tap **Tap here to go**.
-3. Start the run as always. The top shows the next turn, the bottom the distance left.
+3. Start the run as always. The top shows the next turn, the bottom your current pace and
+   the distance left.
 
 | Where | Tap | Result |
 |---|---|---|
 | Route chooser | left / right arrow | previous / next route, or **New path** |
 | Route chooser | the map | reverse the route |
 | Route chooser | bottom text | go (it also closes 20 seconds after the start) |
-| Map | top | open the route chooser |
+| Map | top (**•••**) | menu: change route, other route |
 | Map | right half (**+**) | zoom in |
 | Map | left half (**−**) | zoom out |
 
-Distances are in kilometres or miles, as set on the watch.
+Distance and pace are in kilometres or miles, as set on the watch.
+
+#### Change your route on the way
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/watch-menu.png" width="220" alt="Menu with Change route, Other route and Back to map"></td>
+    <td align="center"><img src="docs/images/watch-my-way.png" width="220" alt="My way: the run in orange, the old route dimmed"></td>
+  </tr>
+  <tr>
+    <td align="center">Tap the top of the map</td>
+    <td align="center">Your way in orange, the old route dimmed</td>
+  </tr>
+</table>
+
+1. Tap the top of the map, then **Change route**. Turns and off-route warnings stop, and the
+   map shows the way you take.
+2. To go back to the planned route, tap the top again, then **Follow route**.
+3. When you stop the run, the way you really ran is saved on the watch as a new route,
+   from start to finish. The planned route stays as it was.
+
+**Other route** opens the route chooser, also for a **New path**.
 
 ## Zoom
 
@@ -214,6 +243,7 @@ watches may not show this menu; then use the switch on the phone.
 | The watch does not answer | Keep it close, check that Garmin Connect is connected, then **Try again**. |
 | "Street map not available" | The free map servers are busy. Wait a minute and try again, or send without streets. |
 | RunPath is not in the list on the watch | Check that the file is in `GARMIN/APPS`, then restart the watch. |
+| The map does not turn at once | It needs a few metres of running to know your direction. Standing still, it does not turn. |
 | No position on the map | Wait outdoors until Garmin shows a GPS signal. |
 
 ## Battery
@@ -222,7 +252,7 @@ RunPath is built to be light; its real battery use has not been measured yet.
 
 - It uses the GPS position that the Run activity already has. It never turns on GPS, the
   backlight or Bluetooth itself.
-- The map is redrawn only after you moved about 6 pixels or turned 8°.
+- The map is redrawn only after you moved about 6 pixels or changed direction.
 - Thin lines on black suit the AMOLED screen.
 
 ## Privacy

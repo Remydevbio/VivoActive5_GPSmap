@@ -143,6 +143,36 @@ class Nav {
         }
     }
 
+    //! Direction of the route around the runner, or null where it folds back.
+    function direction() as Float? {
+        var x = [0.0, 0.0] as Array<Float>;
+        var y = [0.0, 0.0] as Array<Float>;
+        for (var k = 0; k < 2; k++) {
+            var a = along + (k == 0 ? -7 : 7);
+            if (a < 0) { a = 0.0; } else if (a > route.total) { a = route.total; }
+            var i = seg;
+            while (i > 0 && route.cum[i] > a) { i--; }
+            while (i < route.size() - 2 && route.cum[i + 1] < a) { i++; }
+            var p = route.pts[i];
+            var q = route.pts[i + 1];
+            var l = route.cum[i + 1] - route.cum[i];
+            var f = l > 0 ? (a - route.cum[i]) / l : 0.0;
+            x[k] = (Geo.px(p) + f * (Geo.px(q) - Geo.px(p))).toFloat();
+            y[k] = (Geo.py(p) + f * (Geo.py(q) - Geo.py(p))).toFloat();
+        }
+        var dx = x[1] - x[0];
+        var dy = y[1] - y[0];
+        return dx * dx + dy * dy < 9 ? null : Math.atan2(dx, dy).toFloat();
+    }
+
+    //! After the runner went their own way: look for the route again, here first.
+    function resume() as Void {
+        if (state != ON) { return; }
+        state = OFF;
+        turnAt = -1;
+        restart();
+    }
+
     //! Keeps turnAt on the first turn ahead. Turns come from the phone when it
     //! supplied them, otherwise from the shape of the route, a few points per call.
     private function findTurn() as Void {

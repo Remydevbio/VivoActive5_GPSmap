@@ -27,6 +27,18 @@ module Ui {
         return (m / 1000).format(m < 9950 ? "%.2f" : "%.1f") + " km";
     }
 
+    //! Minutes per kilometre or mile, in steps of 5 seconds like Garmin's own pace.
+    function pace(speed as Float) as String {
+        var mile = System.getDeviceSettings().paceUnits == System.UNIT_STATUTE;
+        return mile ? minutes(speed, 1609.344) + " /mi" : minutes(speed, 1000.0) + " /km";
+    }
+
+    function minutes(speed as Float, metres as Float) as String {
+        if (speed < 0.5) { return "--:--"; }
+        var s = (Math.round(metres / speed / 5) * 5).toNumber();
+        return (s / 60) + ":" + (s % 60).format("%02d");
+    }
+
     function color(dc as Dc, c as Number) as Void { dc.setColor(c, Graphics.COLOR_TRANSPARENT); }
 
     //! Arrow pointing "a" radians clockwise from up.

@@ -288,6 +288,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (keep(r)) open(r)
     }
 
+    /** Writes the saved route on screen to the file the user chose. */
+    fun exportGpx(uri: Uri) = viewModelScope.launch {
+        // Android may have closed the app behind the file screen: wait until the route is loaded again.
+        val u = edits.withLock { ui.value }
+        val done = u.plan.ready && withContext(Dispatchers.IO) {
+            try {
+                // "wt" also empties a longer file that is written over.
+                getApplication<Application>().contentResolver.openOutputStream(uri, "wt")!!
+                    .use { it.write(Gpx.write(u.name, u.plan.path().pts).toByteArray()) }
+                true
+            } catch (_: Exception) { false }
+        }
+        messages.emit(if (done) "${u.name} was exported as GPX." else "The file could not be written. Try another folder.")
+    }
+
     fun search(text: String) = viewModelScope.launch {
         if (text.isBlank()) return@launch
         try {

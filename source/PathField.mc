@@ -15,7 +15,8 @@ class PathField extends WatchUi.DataField {
     const START_ZOOM = 2;
     const PICK_MS = 20000;
     const TOP = 100;
-    const BOTTOM = 58;
+    const BOTTOM = 84;
+    const TRAIL = 400;      // recorded points shown on top of a map
 
     var route as Route?;
     var nav as Nav?;
@@ -30,14 +31,19 @@ class PathField extends WatchUi.DataField {
     private var _missed as Number = 0;
     private var _x as Float = 0.0;
     private var _y as Float = 0.0;
-    private var _hs as Float = 0.0;       // smoothed heading as a vector
-    private var _hc as Float = 1.0;
+    private var _rx as Float = 0.0;       // the same place, from the origin of the recording
+    private var _ry as Float = 0.0;
+    private var _course as Course = new Course();
     private var _speed as Float = 0.0;
+    private var _pace as Float = 0.0;     // smoothed speed
 
     private var _running as Boolean = false;
     private var _begun as Boolean = false;
     private var _picking as Boolean = true;
+    private var _menu as Boolean = false;
     private var _pickEnd as Number = 0;
+    var free as Boolean = false;           // the runner goes their own way: no guiding
+    private var _keep as Boolean = false;  // save this run as a route
     var zoom as Number = START_ZOOM;       // index in RADII
     private var _visible as Boolean = false;
     private var _alerted as Number = -1;
@@ -78,6 +84,8 @@ class PathField extends WatchUi.DataField {
     function onTimerReset() as Void {
         saveOwnPath();
         rec = new Recorder();
+        _keep = false;
+        _menu = false;
         _running = false;
         _begun = false;
         _picking = true;
@@ -86,7 +94,7 @@ class PathField extends WatchUi.DataField {
     }
 
     function saveOwnPath() as Void {
-        if (!rec.started()) { return; }
+        if (!_keep) { return; }
         var t = Time.Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         try {
             rec.save("My run " + t.day + " " + t.month + " " + t.hour + ":" + (t.min as Number).format("%02d"));
@@ -118,6 +126,8 @@ class PathField extends WatchUi.DataField {
         _camZoom = -1;
         _alerted = -1;
         _fix = false;
+        free = false;
+        _course.clear();
         _reversed = Store.flag("rvs", false);
         var e = id == 0 ? null : Store.find(id);
         if (e == null) { return; }
@@ -134,6 +144,14 @@ class PathField extends WatchUi.DataField {
     private function openPicker() as Void {
         _picking = true;
         _pickEnd = System.getTimer() + PICK_MS;
+    }
+
+    //! Stops guiding so the runner can take another way, or starts it again.
+    private function setFree(on as Boolean) as Void {
+        free = on;
+        _alerted = -1;
+        if (!on && nav != null) { (nav as Nav).resume(); }
+        Alerts.good();
     }
 
     //! Left/right third of the picker: previous/next. Middle: reverse.
@@ -158,12 +176,17 @@ class PathField extends WatchUi.DataField {
 
     function tapped(x as Number, y as Number) as Boolean {
         if (_h < 240) { return false; }
-        if (_picking) {
+        if (_menu) {
+            _menu = false;
+            if (y < _h / 3) { setFree(!free); }
+            else if (y < _h * 2 / 3) { openPicker(); }
+        } else if (_picking) {
             if (_begun) { _pickEnd = System.getTimer() + PICK_MS; }
             if (_begun && y > _h - 80) { _picking = false; }
             else { pick(x < _w / 3 ? -1 : (x > _w * 2 / 3 ? 1 : 0)); }
         } else if (y < TOP) {
             openPicker();
+            if (route != null) { _picking = false; _menu = true; }
         } else {
             // Left half of the map: farther. Right half: closer.
             var z = zoom + (x < _w / 2 ? 1 : -1);
@@ -176,7 +199,7 @@ class PathField extends WatchUi.DataField {
     // ---- Once a second ---------------------------------------------------
 
     function compute(info as Activity.Info) as Void {
-        if (_begun && _picking && System.getTimer() - _pickEnd > 0) { _picking = false; }
+        if (_begun && (_picking || _menu) && System.getTimer() - _pickEnd > 0) { _picking = false; _menu = false; }
         var loc = info.currentLocation;
         var q = info.currentLocationAccuracy;
         if (loc == null || (q != null && q < Position.QUALITY_POOR)) {
@@ -187,32 +210,40 @@ class PathField extends WatchUi.DataField {
         }
         _missed = 0;
         _speed = info.currentSpeed != null ? info.currentSpeed as Float : 0.0;
-        var h = info.currentHeading;
-        if (h != null && _speed > 0.7) {
-            // Standing still gives a random heading, so keep the last one.
-            _hs = (_hs * 0.5 + Math.sin(h) * 0.5).toFloat();
-            _hc = (_hc * 0.5 + Math.cos(h) * 0.5).toFloat();
-        }
+        _pace = _speed < 0.5 || _pace < 0.5 ? _speed : (_pace * 0.7 + _speed * 0.3).toFloat();
         var deg = loc.toDegrees();
         moved(deg[0].toDouble(), deg[1].toDouble(), q == null || q >= Position.QUALITY_USABLE);
     }
 
     function moved(lat as Double, lon as Double, good as Boolean) as Void {
         var n = nav;
+        // Always recorded, so that a route changed on the way is saved from its start.
+        if (_running && good) {
+            rec.add(lat, lon);
+            if (free || (n == null && !_picking)) { _keep = true; }
+        }
+        if (rec.started()) {
+            _rx = Geo.toX(lon, rec.lat0, rec.lon0);
+            _ry = Geo.toY(lat, rec.lat0);
+        }
+        _fix = true;
+        // Standing still, GPS wanders in all directions.
+        var moving = _speed > 0.5;
         if (n == null) {
-            if (_running && good) { rec.add(lat, lon); }
-            if (rec.started()) {
-                _x = Geo.toX(lon, rec.lat0, rec.lon0);
-                _y = Geo.toY(lat, rec.lat0);
-            }
-            _fix = true;
+            _x = _rx;
+            _y = _ry;
+            _course.update(_x, _y, moving, null);
             return;
         }
         _x = Geo.toX(lon, n.route.lat0, n.route.lon0);
         _y = Geo.toY(lat, n.route.lat0);
-        _fix = true;
+        if (free) {
+            _course.update(_x, _y, moving, null);
+            return;
+        }
         var before = n.state;
         n.update(_x, _y);
+        _course.update(_x, _y, moving, n.state == Nav.ON && n.dist < 15 ? n.direction() : null);
         if (_running) { announce(n, before); }
     }
 
@@ -251,8 +282,6 @@ class PathField extends WatchUi.DataField {
 
     // ---- Drawing -----------------------------------------------------------
 
-    private function heading() as Float { return Math.atan2(_hs, _hc).toFloat(); }
-
     function onUpdate(dc as Dc) as Void {
         _w = dc.getWidth();
         _h = dc.getHeight();
@@ -260,6 +289,7 @@ class PathField extends WatchUi.DataField {
         dc.clear();
         dc.setAntiAlias(true);
         if (_h < 240 || _w < 240) { drawCompact(dc); }
+        else if (_menu) { drawMenu(dc); }
         else if (_picking) { drawPicker(dc); }
         else {
             drawWorld(dc);
@@ -269,12 +299,13 @@ class PathField extends WatchUi.DataField {
 
     private function drawWorld(dc as Dc) as Void {
         if (!_fix) { return; }
-        var up = _headingUp ? heading() : 0.0;
+        var up = _headingUp ? _course.shown : 0.0;
         var scale = (_w / 2) / RADII[zoom];
-        var state = nav == null ? rec.pts.size() : (nav as Nav).state;
+        var own = nav == null || free;
+        var state = own ? 100 + rec.pts.size() : (nav as Nav).state;
         var cam = _cam;
         var stale = cam == null || zoom != _camZoom || state != _camState
-            || Geo.turn(_camH, up).abs() > 0.14;
+            || Geo.turn(_camH, up).abs() > 0.06;
         if (!stale) {
             var dx = (_x - (cam as Camera).x) * scale;
             var dy = (_y - (cam as Camera).y) * scale;
@@ -293,9 +324,20 @@ class PathField extends WatchUi.DataField {
             t.setColor(Ui.WHITE, Graphics.COLOR_BLACK);
             t.clear();
             t.setAntiAlias(true);
-            if (_map != null) { (_map as MapLayer).draw(t, cam, _simple, pointsInView(cam as Camera, route as Route)); }
-            if (route != null) { drawRoute(t, cam as Camera, route as Route, nav as Nav); }
-            else { drawTrail(t, cam as Camera); }
+            var r = route;
+            var from = !own || r == null || rec.pts.size() < TRAIL ? 0 : rec.pts.size() - TRAIL;
+            if (_map != null && r != null) {
+                (_map as MapLayer).draw(t, cam, _simple, pointsInView(cam as Camera, r) + (own ? rec.pts.size() - from : 0));
+            }
+            if (!own) { drawRoute(t, cam as Camera, r as Route, nav as Nav); }
+            else {
+                if (r != null) {
+                    t.setPenWidth(5);
+                    Ui.color(t, Ui.PASSED);
+                    drawSpan(t, cam as Camera, r, 0, r.size() - 1);
+                }
+                drawTrail(t, new Camera(_rx, _ry, scale, up, (cam as Camera).sx, (cam as Camera).sy, _w, _h), from);
+            }
         }
         if (buf != null) { dc.drawBitmap(0, 0, buf); }
         zoomMark(dc, 26, false, zoom < RADII.size() - 1);
@@ -307,7 +349,7 @@ class PathField extends WatchUi.DataField {
         Ui.color(dc, 0x000000);
         dc.fillCircle(mx, my, 19);
         Ui.color(dc, Ui.WHITE);
-        Ui.pointer(dc, mx, my, 16, heading() - _camH);
+        Ui.pointer(dc, mx, my, 16, _course.shown - _camH);
     }
 
     //! Shows where to tap; grey when there is no further level.
@@ -448,30 +490,54 @@ class PathField extends WatchUi.DataField {
         }
     }
 
-    private function drawTrail(dc as Dc, cam as Camera) as Void {
+    //! The recorded run from point "from" to the runner.
+    private function drawTrail(dc as Dc, cam as Camera, from as Number) as Void {
         var p = rec.pts;
         if (p.size() == 0) { return; }
+        var c = cam.c;
+        var s = cam.s;
+        var ox = cam.atX(0, 0);
+        var oy = cam.atY(0, 0);
         dc.setPenWidth(6);
         Ui.color(dc, Ui.ROUTE);
-        var ax = cam.atX(Geo.px(p[0]), Geo.py(p[0]));
-        var ay = cam.atY(Geo.px(p[0]), Geo.py(p[0]));
-        var sx = ax;
-        var sy = ay;
-        for (var i = 1; i < p.size(); i++) {
-            var bx = cam.atX(Geo.px(p[i]), Geo.py(p[i]));
-            var by = cam.atY(Geo.px(p[i]), Geo.py(p[i]));
+        var ax = cam.atX(Geo.px(p[from]), Geo.py(p[from]));
+        var ay = cam.atY(Geo.px(p[from]), Geo.py(p[from]));
+        for (var i = from + 1; i < p.size(); i++) {
+            var x = p[i] >> 16;
+            var y = (p[i] << 16) >> 16;
+            var bx = ox + x * c - y * s;
+            var by = oy - x * s - y * c;
             dc.drawLine(ax, ay, bx, by);
             ax = bx;
             ay = by;
         }
-        dc.drawLine(ax, ay, cam.atX(_x, _y), cam.atY(_x, _y));
-        ring(dc, sx, sy, Ui.GOOD);
+        dc.drawLine(ax, ay, cam.atX(_rx, _ry), cam.atY(_rx, _ry));
+        if (from == 0) { ring(dc, cam.atX(0, 0), cam.atY(0, 0), Ui.GOOD); }
     }
 
-    //! Instruction on top, distance left at the bottom.
+    //! Shown after a tap on the top of the map: three large rows.
+    private function drawMenu(dc as Dc) as Void {
+        var cx = _w / 2;
+        var row = _h / 3;
+        var mid = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        Ui.color(dc, 0x404040);
+        dc.setPenWidth(2);
+        dc.drawLine(0, row, _w, row);
+        dc.drawLine(0, 2 * row, _w, 2 * row);
+        Ui.color(dc, Ui.ROUTE);
+        dc.drawText(cx, 58, Graphics.FONT_SMALL, free ? "Follow route" : "Change route", mid);
+        Ui.color(dc, Ui.WHITE);
+        dc.drawText(cx, row + 45, Graphics.FONT_SMALL, "Other route", mid);
+        dc.drawText(cx, 2 * row + 52, Graphics.FONT_SMALL, "Back to map", mid);
+        Ui.color(dc, Ui.DIM);
+        dc.drawText(cx, 96, Graphics.FONT_XTINY, free ? "Shows turns again" : "Go and record my way", mid);
+        dc.drawText(cx, row + 85, Graphics.FONT_XTINY, "Or a new path", mid);
+    }
+
+    //! Instruction on top, pace and distance at the bottom.
     private function drawBands(dc as Dc) as Void {
         var n = nav;
-        var bad = n != null && _fix && n.state == Nav.OFF;
+        var bad = n != null && _fix && !free && n.state == Nav.OFF;
         dc.setColor(bad ? 0x8A1008 : 0x000000, bad ? 0x8A1008 : 0x000000);
         dc.fillRectangle(0, 0, _w, TOP);
         Ui.color(dc, 0x000000);
@@ -479,22 +545,24 @@ class PathField extends WatchUi.DataField {
         var mid = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         Ui.color(dc, Ui.WHITE);
         var cx = _w / 2;
+        // Three dots: tap here for the menu.
+        for (var i = -1; i <= 1; i++) { dc.fillCircle(cx + 14 * i, 18, 3); }
         if (!_fix) {
             dc.drawText(cx, 62, Graphics.FONT_SMALL, "Waiting for GPS", mid);
             return;
         }
-        if (n == null) {
-            dc.drawText(cx, 62, Graphics.FONT_MEDIUM, "New path", mid);
-            dc.drawText(cx, _h - 34, Graphics.FONT_SMALL, Ui.distance(rec.length), mid);
+        dc.drawText(cx, _h - 60, Graphics.FONT_MEDIUM, Ui.pace(_pace), mid);
+        if (n == null || free) {
+            dc.drawText(cx, _h - 24, Graphics.FONT_XTINY, Ui.distance(rec.length), mid);
+            dc.drawText(cx, 62, Graphics.FONT_MEDIUM, n == null ? "New path" : "My way", mid);
             return;
         }
+        dc.drawText(cx, _h - 24, Graphics.FONT_XTINY, Ui.distance(n.remaining()) + " left", mid);
         if (n.state == Nav.DONE) {
             dc.drawText(cx, 62, Graphics.FONT_MEDIUM, "Finished", mid);
         } else {
             instruction(dc, n, cx, 62, 24, Graphics.FONT_MEDIUM);
         }
-        Ui.color(dc, Ui.WHITE);
-        dc.drawText(cx, _h - 34, Graphics.FONT_SMALL, Ui.distance(n.remaining()), mid);
     }
 
     //! Icon and distance side by side, centred on (cx, y).
@@ -507,7 +575,7 @@ class PathField extends WatchUi.DataField {
         Ui.color(dc, lost ? Ui.WHITE : Ui.ROUTE);
         if (lost) {
             var a = Math.atan2(n.nearX - _x, n.nearY - _y).toFloat();
-            Ui.pointer(dc, left + r, y, r, a - heading());
+            Ui.pointer(dc, left + r, y, r, a - _course.shown);
         } else {
             Ui.turnIcon(dc, left + r, y, r, turn ? n.turnType : Turn.NONE);
         }
@@ -521,7 +589,7 @@ class PathField extends WatchUi.DataField {
         var cx = _w / 2;
         var cy = _h / 2;
         var mid = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        if (n == null) { dc.drawText(cx, cy, Graphics.FONT_SMALL, Ui.distance(rec.length), mid); }
+        if (n == null || free) { dc.drawText(cx, cy, Graphics.FONT_SMALL, Ui.distance(rec.length), mid); }
         else if (!_fix) { dc.drawText(cx, cy, Graphics.FONT_SMALL, "No GPS", mid); }
         else if (n.state == Nav.DONE) { dc.drawText(cx, cy, Graphics.FONT_SMALL, "Finished", mid); }
         else {

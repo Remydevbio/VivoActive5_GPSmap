@@ -19,7 +19,7 @@ routes on the watch.
 
 A saved route is only shown: taps on the map do not change it. **Edit** unlocks it, and
 **Save** then asks whether to save a new route or overwrite the old one. **New route**
-starts with an empty map.
+starts with an empty map. **Export GPX** writes the saved route to a file you choose.
 
 The layers button changes the map on the phone: Streets, Terrain, Cycling or Satellite.
 
