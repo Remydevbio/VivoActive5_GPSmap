@@ -98,7 +98,7 @@ class PathField extends WatchUi.DataField {
         if (!_keep) { return; }
         var t = Time.Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         try {
-            rec.save("My run " + t.day + " " + t.month + " " + t.hour + ":" + (t.min as Number).format("%02d"));
+            rec.save("Run " + t.day + " " + t.month + " " + t.hour + ":" + (t.min as Number).format("%02d"));
         } catch (e) {
             // Storage is full: the Run activity itself is unaffected.
         }

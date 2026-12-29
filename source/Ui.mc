@@ -89,12 +89,13 @@ module Ui {
         chevron(dc, ex, ey, r * 0.5, ang.toFloat());
     }
 
-    //! Text, shortened until it fits.
+    //! Text that fits: smaller letters first, then shortened.
     function fit(dc as Dc, x as Number, y as Number, font as Graphics.FontDefinition, text as String, width as Number) as Void {
         var t = text;
-        while (t.length() > 3 && dc.getTextWidthInPixels(t, font) > width) {
+        var f = dc.getTextWidthInPixels(t, font) > width ? Graphics.FONT_XTINY : font;
+        while (t.length() > 3 && dc.getTextWidthInPixels(t, f) > width) {
             t = t.substring(0, t.length() - 3) + "..";
         }
-        dc.drawText(x, y, font, t, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(x, y, f, t, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
