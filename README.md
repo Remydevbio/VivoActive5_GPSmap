@@ -31,7 +31,7 @@ follow it on a map **inside Garmin's own Run activity**. The phone can stay at h
 
 **Download:**
 [RunPath.prg](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.prg) 0.2.0 for the watch and
-[RunPath.apk](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.apk) 0.3.0 for the phone (21 MB).
+[RunPath.apk](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.apk) 0.3.1 for the phone (21 MB).
 
 [1. Watch app](#1-install-the-watch-app) ·
 [2. Android app](#2-install-the-android-app) ·

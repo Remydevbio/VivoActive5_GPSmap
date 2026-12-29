@@ -4,9 +4,13 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.Layer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.textColor
+import org.maplibre.android.style.layers.PropertyFactory.textFont
+import org.maplibre.android.style.layers.PropertyFactory.textHaloBlur
 import org.maplibre.android.style.layers.PropertyFactory.textHaloColor
 import org.maplibre.android.style.layers.PropertyFactory.textHaloWidth
+import org.maplibre.android.style.layers.PropertyFactory.textSize
 import org.maplibre.android.style.layers.PropertyFactory.visibility
+import org.maplibre.android.style.layers.PropertyValue
 import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.RasterSource
@@ -42,6 +46,9 @@ class MapLayers(private val style: Style) {
     private val streets: List<Layer> = style.layers.filter { it.visibility.value != Property.NONE }
     private val own = HashMap<MapLayer, List<Layer>>()
 
+    /** How each kind of name looks on the street map, to put it back after Satellite. Road numbers keep their own sign. */
+    private val names: Map<SymbolLayer, Array<PropertyValue<*>>>
+
     init {
         // Satellite pictures go under the names, which stay readable on them.
         var below = style.layers.last { it !is SymbolLayer }.id
@@ -53,9 +60,17 @@ class MapLayers(private val style: Style) {
                     "&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg", box = box)
         }
         photos.forEach { style.addLayerAbove(it, below); below = it.id }
-        // Street names have no outline in this style and would be dark on dark.
-        streets.filter { it is SymbolLayer && it.id.startsWith("highway-name") }
-            .forEach { it.setProperties(textColor("#444444"), textHaloColor("#FFFFFF"), textHaloWidth(1.5f)) }
+        val texts = streets.filterIsInstance<SymbolLayer>().filter { "shield" !in it.id && "arrow" !in it.id }
+        // Street names are pale and have no outline in this style.
+        texts.filter(::isStreet).forEach { it.setProperties(textColor("#444444"), textHaloColor("#FFFFFF"), textHaloWidth(1.5f)) }
+        names = texts.associateWith { l ->
+            val size = l.textSize
+            arrayOf(
+                textColor(l.textColor.value), textHaloColor(l.textHaloColor.value),
+                textHaloWidth(l.textHaloWidth.value), textHaloBlur(l.textHaloBlur.value),
+                textFont(l.textFont.value), if (size.isExpression) textSize(size.expression) else textSize(size.value),
+            )
+        }
         own[MapLayer.Satellite] = photos
         own[MapLayer.Terrain] = listOf(raster("topo", 0, 17, "$OSM_LINK, SRTM, <a href=\"https://opentopomap.org\">© OpenTopoMap</a> (CC-BY-SA)",
             *servers("https://%s.tile.opentopomap.org/{z}/{x}/{y}.png")))
@@ -67,7 +82,19 @@ class MapLayers(private val style: Style) {
     fun show(layer: MapLayer) {
         streets.forEach { visible(it, layer == MapLayer.Streets || layer == MapLayer.Satellite && it is SymbolLayer) }
         own.forEach { (kind, list) -> list.forEach { visible(it, kind == layer) } }
+        names.forEach { (l, asOnStreets) ->
+            l.setProperties(*asOnStreets)
+            if (layer == MapLayer.Satellite) onPhoto(l)
+        }
     }
+
+    /** White with a black outline: the only pair that reads on dark trees, grey roofs and pale fields alike. */
+    private fun onPhoto(l: SymbolLayer) {
+        l.setProperties(textColor("#FFFFFF"), textHaloColor("#000000"), textHaloWidth(1.5f), textHaloBlur(0f))
+        if (isStreet(l)) l.setProperties(textFont(arrayOf("Noto Sans Bold")), textSize(14f))
+    }
+
+    private fun isStreet(l: Layer) = l.id.startsWith("highway-name")
 
     private fun visible(l: Layer, on: Boolean) = l.setProperties(visibility(if (on) Property.VISIBLE else Property.NONE))
 
