@@ -11,7 +11,9 @@ import com.remydevbio.runpath.core.Transfer
 import com.remydevbio.runpath.core.Turn
 import com.remydevbio.runpath.core.WatchEncoder
 import com.remydevbio.runpath.core.WatchError
+import com.remydevbio.runpath.core.freeName
 import com.remydevbio.runpath.net.Osm
+import com.remydevbio.runpath.net.Tiles
 import java.util.Base64
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -95,6 +97,46 @@ class CoreTest {
         val plan = Plan(listOf(a, east), listOf(Leg(listOf(a, north, east), null)))
         assertNull(plan.path().turns)
         assertEquals("", WatchEncoder.messages(1, "x", plan.path(), emptyList())[0]["turns"])
+    }
+
+    @Test fun importedTrackCanBeEditedInParts() {
+        val park = Gpx.read(res("park.gpx"))!!.second
+        val long = (0..500).map { P(52.0 + it * 0.00009, 4.0 + (it % 2) * 0.00001) }
+        for ((pts, count) in listOf(park to 2..2, long to 12..13)) {
+            val plan = Plan(listOf(pts.first(), pts.last()), listOf(Leg(pts, null)))
+            val parts = plan.editable()
+            assertTrue("${parts.legs.size} parts", parts.legs.size in count)
+            assertEquals(parts.legs.size + 1, parts.stops.size)
+            parts.legs.forEachIndexed { i, l -> assertEquals(parts.stops[i], l.pts.first()); assertEquals(parts.stops[i + 1], l.pts.last()) }
+            // The line itself must not change, and doing it twice must not cut again.
+            assertEquals(plan.path(), parts.path())
+            assertEquals(plan.metres, parts.metres, 0.01)
+            assertEquals(parts, parts.editable())
+        }
+        // Routes drawn in the app keep the user's own points.
+        val drawn = Plan(listOf(a, north), listOf(Leg.straight(a, north)))
+        assertEquals(drawn, drawn.editable())
+    }
+
+    @Test fun newRoutesGetTheirOwnName() {
+        assertEquals("Park", freeName("Park", listOf("Lake")))
+        assertEquals("Park 3", freeName("Park", listOf("Park", "Park 2")))
+        val long = "x".repeat(24)
+        assertEquals("x".repeat(22) + " 2", freeName(long, listOf(long)))
+    }
+
+    /** After saving, the screen shows what the file holds; it must stay equal when read again. */
+    @Test fun roundingToTheFileHappensOnce() {
+        val s = Saved(3, "x", Plan(listOf(P(52.123456789, 4.987654321), P(-0.123456789, -4.98765432199)), listOf(Leg(listOf(P(52.123456789, 4.987654321), P(-0.123456789, -4.98765432199)), null))))
+        val once = RouteStore.fromJson(RouteStore.toJson(s))
+        assertEquals(once, RouteStore.fromJson(RouteStore.toJson(once)))
+    }
+
+    @Test fun whiteBorderPicturesAreDropped() {
+        assertTrue(Tiles.isBlank("data.geopf.fr", 1651))
+        assertEquals(false, Tiles.isBlank("data.geopf.fr", 8662))
+        assertEquals(false, Tiles.isBlank("data.geopf.fr", -1))
+        assertEquals(false, Tiles.isBlank("a.tile.opentopomap.org", 900))
     }
 
     @Test fun longRoutesAreLimited() {

@@ -10,6 +10,11 @@ import org.json.JSONObject
  */
 data class Saved(val id: Int, val name: String, val plan: Plan, val map: List<String>? = null, val detail: Boolean = false)
 
+/** [name], or with a number added when a route already has it. Names on the watch have 24 characters at most. */
+fun freeName(name: String, taken: Collection<String>): String =
+    if (name !in taken) name
+    else generateSequence(2) { it + 1 }.map { n -> " $n".let { name.take(24 - it.length).trimEnd() + it } }.first { it !in taken }
+
 /** One small JSON file per route, only in the app's private storage. */
 class RouteStore(private val dir: File) {
     init { dir.mkdirs() }

@@ -14,7 +14,7 @@ follow it on a map **inside Garmin's own Run activity**. The phone can stay at h
   </tr>
 </table>
 
-> **Status: 0.2.0, early version.** Tested with Garmin's simulator and an Android
+> **Status: early version.** Tested with Garmin's simulator and an Android
 > emulator, not yet on a real watch and phone. Try it on a short, familiar route first.
 
 ## What it does
@@ -29,9 +29,9 @@ follow it on a map **inside Garmin's own Run activity**. The phone can stay at h
 
 ## Tutorial
 
-**Download RunPath 0.2.0:**
-[RunPath.prg](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.prg) for the watch and
-[RunPath.apk](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.apk) for the phone (21 MB).
+**Download:**
+[RunPath.prg](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.prg) 0.2.0 for the watch and
+[RunPath.apk](https://github.com/Remydevbio/VivoActive5_GPSmap/raw/main/downloads/RunPath.apk) 0.3.0 for the phone (21 MB).
 
 [1. Watch app](#1-install-the-watch-app) ·
 [2. Android app](#2-install-the-android-app) ·
@@ -75,8 +75,52 @@ You need Android 8 or later, and the **Garmin Connect** app paired to your watch
    on, the route follows real paths and streets. Turn it off for straight lines.
 3. Finish with **Close loop**, or with **There and back** to return the same way.
 
-Tap a point to move or remove it. **Undo** goes back one step. The list button opens
-your saved routes and **Import GPX**.
+Tap a point to move or remove it. **Undo** goes back one step, **Start over** clears the
+drawing. **Save** keeps the route on the phone.
+
+#### Open, edit or make another route
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/phone-saved.png" width="230" alt="Saved route with the buttons New route, Edit and Send to watch"></td>
+    <td align="center"><img src="docs/images/phone-edit.png" width="230" alt="The same route in edit mode with all its points"></td>
+    <td align="center"><img src="docs/images/phone-save.png" width="230" alt="Save window with Save as new route and Overwrite saved route"></td>
+  </tr>
+  <tr>
+    <td align="center">A saved route is only shown</td>
+    <td align="center">Tap <b>Edit</b> to change it</td>
+    <td align="center">Save as new, or overwrite</td>
+  </tr>
+</table>
+
+- **New route** starts with an empty map. Your saved routes stay in the list.
+- The list button opens your saved routes and **Import GPX**.
+- A saved or imported route does not change when you tap the map. Tap **Edit** first.
+  **Cancel** brings the saved route back.
+
+#### Choose the map
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/phone-layers.png" width="230" alt="Menu with Streets, Terrain, Cycling and Satellite"></td>
+    <td align="center"><img src="docs/images/phone-satellite.png" width="230" alt="Aerial photo of the Tuileries in Paris with street names and a route"></td>
+    <td align="center"><img src="docs/images/phone-terrain.png" width="230" alt="Terrain map"></td>
+  </tr>
+  <tr>
+    <td align="center">The layers button</td>
+    <td align="center">Satellite (Paris)</td>
+    <td align="center">Terrain</td>
+  </tr>
+</table>
+
+| Map | Good for |
+|---|---|
+| Streets | everyday use, the fastest |
+| Terrain | height lines and trails |
+| Cycling | cycle ways and path surfaces |
+| Satellite | aerial photos with street names: sharp in France, blurred in other countries |
+
+This choice is only for the phone. The watch always gets its own light street map.
 
 ### 4. Send it to the watch
 
@@ -183,7 +227,7 @@ RunPath is built to be light; its real battery use has not been measured yet.
 
 ## Privacy
 
-No account, no tracking, no server of our own. The phone app asks free OpenStreetMap
+No account, no tracking, no server of our own. The phone app asks free public
 services for maps, routes and search results; [this table](android/README.md#privacy)
 shows what each one receives. The watch app sends nothing to the internet.
 
@@ -252,5 +296,6 @@ RunPath is free to use, change and share under the [MIT licence](LICENSE). Libra
 map data have [their own terms](THIRD_PARTY.md).
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL.
-Tiles by OpenFreeMap, routing by FOSSGIS e.V. The pictures show a route in the
-Vondelpark, Amsterdam. This project is not affiliated with Garmin.
+Tiles by OpenFreeMap, OpenTopoMap and CyclOSM, photos by IGN and EOX, routing by
+FOSSGIS e.V.; [details](THIRD_PARTY.md). The pictures show routes in the Vondelpark,
+Amsterdam, and the Tuileries, Paris. This project is not affiliated with Garmin.

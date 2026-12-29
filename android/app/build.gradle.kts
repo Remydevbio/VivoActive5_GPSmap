@@ -20,8 +20,8 @@ android {
         applicationId = "com.remydevbio.runpath"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         buildConfigField("boolean", "GARMIN_SIMULATOR", "$simulator")
     }
     signingConfigs {
@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.activity.compose)
     implementation(libs.maplibre)
+    implementation(libs.okhttp)
     implementation(libs.garmin.connectiq)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)

@@ -27,6 +27,18 @@ data class Leg(val pts: List<P>, val turns: List<Turn>?) {
         turns?.reversed()?.map { Turn(pts.lastIndex - it.index, if (abs(it.type) == 4) it.type else -it.type) },
     )
 
+    /** Pieces of about [gap] metres that keep every point. Only for legs without turns. */
+    fun split(gap: Double): List<Leg> {
+        val out = ArrayList<Leg>()
+        var from = 0
+        var run = 0.0
+        for (i in 1 until pts.lastIndex) {
+            run += metres(pts[i - 1], pts[i])
+            if (run >= gap && length(pts.subList(i, pts.size)) > gap / 2) { out += Leg(pts.subList(from, i + 1).toList(), null); from = i; run = 0.0 }
+        }
+        return out + Leg(pts.subList(from, pts.size).toList(), null)
+    }
+
     companion object {
         fun straight(a: P, b: P) = Leg(listOf(a, b), emptyList())
     }
@@ -39,6 +51,13 @@ data class Plan(val stops: List<P> = emptyList(), val legs: List<Leg> = emptyLis
     val closed get() = legs.isNotEmpty() && metres(stops.first(), stops.last()) < 15
 
     fun outAndBack() = Plan(stops + stops.dropLast(1).reversed(), legs + legs.reversed().map { it.reversed() })
+
+    /** Imported tracks are one long leg; stops along the way let the user change a part of them. */
+    fun editable(): Plan {
+        val gap = maxOf(400.0, metres / 40)
+        val cut = legs.flatMap { if (it.turns == null) it.split(gap) else listOf(it) }
+        return if (cut.size == legs.size) this else Plan(cut.map { it.pts.first() } + stops.last(), cut)
+    }
 
     /** All points in one line, with junction turns and the turns made at the stops. */
     fun path(): Leg {

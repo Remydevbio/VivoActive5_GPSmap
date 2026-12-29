@@ -15,8 +15,10 @@ import com.remydevbio.runpath.core.Transfer
 import com.remydevbio.runpath.core.WatchEncoder
 import com.remydevbio.runpath.core.WatchError
 import com.remydevbio.runpath.core.WatchRoute
+import com.remydevbio.runpath.core.freeName
 import com.remydevbio.runpath.net.Osm
 import com.remydevbio.runpath.net.Place
+import com.remydevbio.runpath.ui.MapLayer
 import com.remydevbio.runpath.watch.GarminLink
 import java.io.IOException
 import kotlin.random.Random
@@ -48,6 +50,11 @@ sealed interface OnWatch {
 
 data class Ui(
     val plan: Plan = Plan(),
+    /** Taps on the map change the route. Off while a saved route is only shown. */
+    val editing: Boolean = true,
+    /** The route as it was when editing began. */
+    val before: Plan = Plan(),
+    /** The saved route on screen; null for a new drawing. */
     val id: Int? = null,
     val name: String = "",
     val map: List<String>? = null,
@@ -62,7 +69,10 @@ data class Ui(
     val places: List<Place>? = null,
     val sending: Sending? = null,
     val onWatch: OnWatch = OnWatch.Unknown,
-)
+    val layer: MapLayer = MapLayer.Streets,
+) {
+    val unsaved get() = editing && plan != before
+}
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = RouteStore(app.filesDir.resolve("routes"))
@@ -70,7 +80,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val transfer = Transfer(link)
     val watch = link.state
     private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
-    val ui = MutableStateFlow(Ui(simpleMap = settings.getBoolean("simpleMap", false)))
+    val ui = MutableStateFlow(Ui(
+        simpleMap = settings.getBoolean("simpleMap", false),
+        layer = MapLayer.entries.firstOrNull { it.name == settings.getString("layer", null) } ?: MapLayer.Streets,
+    ))
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     /** Points the map should show; a single point is centred. */
     val focus = MutableSharedFlow<List<P>>(replay = 1)
@@ -81,9 +94,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            val (draft, all) = withContext(Dispatchers.IO) { store.draft to store.all() }
-            ui.update { it.copy(saved = all) }
-            if (draft != null && draft.plan.stops.isNotEmpty()) show(draft)
+            edits.withLock {
+                val (draft, all) = withContext(Dispatchers.IO) { store.draft to store.all() }
+                ui.update { it.copy(saved = all) }
+                if (draft == null) return@withLock
+                val own = all.firstOrNull { it.id == draft.id }
+                if (own != null && own.plan == draft.plan) show(own)
+                else {
+                    show(draft)
+                    ui.update { it.copy(id = own?.id, editing = true, before = own?.plan ?: Plan()) }
+                }
+                zoomTo(draft.plan)
+            }
         }
     }
 
@@ -93,6 +115,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun edit(change: suspend (Plan) -> Plan?) = viewModelScope.launch {
         edits.withLock {
+            if (!ui.value.editing) return@withLock
             val old = ui.value.plan
             ui.update { it.copy(routing = true) }
             val new = change(old)
@@ -141,7 +164,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun select(i: Int?) = ui.update { it.copy(selected = i) }
+    fun select(i: Int?) = ui.update { if (it.editing) it.copy(selected = i) else it }
 
     private fun move(i: Int, p: P) = edit { old ->
         if (i !in old.stops.indices) return@edit null
@@ -179,9 +202,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun new() = viewModelScope.launch {
         edits.withLock {
-            history.clear()
-            ui.update { it.copy(id = null, name = "") }
-            setPlan(Plan())
+            blank()
+            saveDraft()
+        }
+    }
+
+    private fun blank() {
+        history.clear()
+        ui.update { it.copy(plan = Plan(), editing = true, before = Plan(), id = null, name = "", map = null, canUndo = false, selected = null) }
+    }
+
+    /** Lets the user change the saved route on screen. The file stays as it is until [save]. */
+    fun startEditing() = viewModelScope.launch {
+        edits.withLock {
+            ui.update { if (it.editing) it else it.plan.editable().let { p -> it.copy(plan = p, before = p, editing = true) } }
+        }
+    }
+
+    /** Back to the saved route. */
+    fun cancelEditing() = viewModelScope.launch {
+        edits.withLock {
+            val u = ui.value
+            u.saved.firstOrNull { it.id == u.id }?.let { show(it) } ?: blank()
+            saveDraft()
         }
     }
 
@@ -189,22 +232,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun show(r: Saved) {
         history.clear()
-        ui.update { it.copy(plan = r.plan, id = r.id.takeIf { i -> i > 0 }, name = r.name, map = r.map, detail = r.detail, canUndo = false, selected = null) }
-        focus.tryEmit(r.plan.path().pts.ifEmpty { r.plan.stops })
+        ui.update { it.copy(plan = r.plan, editing = false, id = r.id, name = r.name, map = r.map, detail = r.detail, canUndo = false, selected = null) }
     }
 
-    fun open(r: Saved) = viewModelScope.launch { edits.withLock { show(r); saveDraft() } }
+    private fun zoomTo(p: Plan) { focus.tryEmit(p.path().pts.ifEmpty { p.stops }) }
 
-    fun save(name: String) = viewModelScope.launch { store(name) }
+    fun open(r: Saved) = viewModelScope.launch { edits.withLock { show(r); zoomTo(r.plan); saveDraft() } }
 
-    private suspend fun store(name: String): Saved? = edits.withLock {
+    fun save(name: String, asNew: Boolean) = viewModelScope.launch { store(name, asNew) }
+
+    /** Writes over the saved route on screen, or makes another one with [asNew]. */
+    private suspend fun store(name: String, asNew: Boolean = false): Saved? = edits.withLock {
         val u = ui.value
         if (!u.plan.ready) return@withLock null
-        val r = Saved(u.id ?: newId(u.saved), WatchEncoder.cleanName(name), u.plan, u.map, u.detail)
+        val clean = WatchEncoder.cleanName(name)
+        val r = if (asNew || u.id == null) Saved(newId(u.saved), freeName(clean, u.saved.map { it.name }), u.plan, u.map, u.detail)
+            else Saved(u.id, clean, u.plan, u.map, u.detail)
         if (!keep(r)) return@withLock null
-        ui.update { it.copy(id = r.id, name = r.name) }
+        // The file has rounded coordinates; showing those keeps screen and file equal.
+        val kept = ui.value.saved.firstOrNull { it.id == r.id } ?: r
+        show(kept)
         saveDraft()
-        r
+        kept
     }
 
     private suspend fun keep(r: Saved): Boolean = try {
@@ -219,9 +268,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun newId(taken: List<Saved>): Int = generateSequence { Random.nextInt(1, 1_000_000_000) }.first { n -> taken.none { it.id == n } }
 
     fun delete(r: Saved) = viewModelScope.launch {
-        val all = withContext(Dispatchers.IO) { store.delete(r.id); store.all() }
-        // An open route stays on screen as an unsaved drawing.
-        ui.update { it.copy(saved = all, id = it.id.takeIf { i -> i != r.id }) }
+        edits.withLock {
+            val all = withContext(Dispatchers.IO) { store.delete(r.id); store.all() }
+            ui.update { it.copy(saved = all) }
+            if (ui.value.id != r.id) return@withLock
+            // Changes in progress stay on screen as a new drawing.
+            if (ui.value.unsaved) ui.update { it.copy(id = null, before = Plan()) } else blank()
+            saveDraft()
+        }
     }
 
     fun importGpx(uri: Uri) = viewModelScope.launch {
@@ -244,6 +298,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         } catch (_: Exception) {
             messages.emit("Search needs an internet connection.")
         }
+    }
+
+    fun layer(l: MapLayer) {
+        settings.edit().putString("layer", l.name).apply()
+        ui.update { it.copy(layer = l) }
     }
 
     fun mapOffline() { messages.tryEmit("The map needs an internet connection.") }

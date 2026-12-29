@@ -21,6 +21,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.remydevbio.runpath.core.P
 import com.remydevbio.runpath.core.Plan
+import com.remydevbio.runpath.net.Tiles
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
 import org.json.JSONObject
@@ -35,6 +36,7 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.module.http.HttpRequestUtil
 import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.literal
@@ -58,7 +60,7 @@ private const val STOPS = "runpath-stops"
 
 @Composable
 fun MapPane(
-    plan: Plan, selected: Int?, focus: Flow<List<P>>, locate: Int, topPad: Dp, bottomPad: Dp,
+    plan: Plan, editing: Boolean, selected: Int?, layer: MapLayer, focus: Flow<List<P>>, locate: Int, topPad: Dp, bottomPad: Dp,
     onTap: (P) -> Unit, onStop: (Int) -> Unit, onOffline: () -> Unit, modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -67,6 +69,7 @@ fun MapPane(
     val bottom = with(density) { bottomPad.roundToPx() }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+    var layers by remember { mutableStateOf<MapLayers?>(null) }
     val nowPlan by rememberUpdatedState(plan)
     val tap by rememberUpdatedState(onTap)
     val stop by rememberUpdatedState(onStop)
@@ -74,6 +77,7 @@ fun MapPane(
 
     val view = remember {
         MapLibre.getInstance(context)
+        HttpRequestUtil.setOkHttpClient(Tiles.client)
         val start = CameraPosition.Builder().target(LatLng(46.6, 2.5)).zoom(4.5).build()
         MapView(context, MapLibreMapOptions.createFromAttributes(context).camera(start).logoEnabled(false)
             .attributionGravity(Gravity.BOTTOM or Gravity.START).compassFadesWhenFacingNorth(true)).apply {
@@ -96,7 +100,10 @@ fun MapPane(
                 // Not the callback of setStyle: MapLibre forgets it when the first try is offline.
                 addOnDidFinishLoadingStyleListener {
                     m.getStyle { s ->
-                        if (s.getSource(ROUTE) == null) addLayers(s)
+                        if (s.getSource(ROUTE) == null) {
+                            layers = MapLayers(s)
+                            addLayers(s)
+                        }
                         style = s
                     }
                 }
@@ -132,10 +139,11 @@ fun MapPane(
             setAttributionMargins(side, 0, 0, bottom)
         }
     }
-    LaunchedEffect(style, plan, selected) {
+    LaunchedEffect(layers, layer) { layers?.show(layer) }
+    LaunchedEffect(style, plan, editing, selected) {
         val s = style ?: return@LaunchedEffect
         s.getSourceAs<GeoJsonSource>(ROUTE)?.setGeoJson(line(plan))
-        s.getSourceAs<GeoJsonSource>(STOPS)?.setGeoJson(points(plan, selected))
+        s.getSourceAs<GeoJsonSource>(STOPS)?.setGeoJson(points(plan, editing, selected))
     }
     LaunchedEffect(map) {
         val m = map ?: return@LaunchedEffect
@@ -185,9 +193,11 @@ private fun line(plan: Plan): String = JSONObject().put("type", "FeatureCollecti
         JSONObject().put("type", "LineString").put("coordinates", JSONArray().apply { plan.path().pts.forEach { put(coordinate(it)) } })))
 }).toString()
 
-private fun points(plan: Plan, selected: Int?): String = JSONObject().put("type", "FeatureCollection").put("features", JSONArray().apply {
+/** While a route is only shown, just its start and end are marked. */
+private fun points(plan: Plan, editing: Boolean, selected: Int?): String = JSONObject().put("type", "FeatureCollection").put("features", JSONArray().apply {
     plan.stops.forEachIndexed { i, p ->
         val kind = when (i) { selected -> "selected"; 0 -> "start"; plan.stops.lastIndex -> "end"; else -> "mid" }
+        if (kind == "mid" && !editing) return@forEachIndexed
         put(JSONObject().put("type", "Feature").put("properties", JSONObject().put("kind", kind))
             .put("geometry", JSONObject().put("type", "Point").put("coordinates", coordinate(p))))
     }

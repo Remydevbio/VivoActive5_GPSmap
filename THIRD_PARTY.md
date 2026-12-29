@@ -5,6 +5,11 @@ The [MIT licence](LICENSE) covers RunPath's own code. These parts have their own
 | Part | Where | Terms |
 |---|---|---|
 | OpenStreetMap data, © OpenStreetMap contributors | test routes, pictures, maps in the apps | [ODbL 1.0](https://www.openstreetmap.org/copyright) |
+| Map style and tiles by [OpenFreeMap](https://openfreemap.org) | Android app, Streets | free to use with credit |
+| Map by [OpenTopoMap](https://opentopomap.org/about), height data SRTM | Android app, Terrain | CC BY-SA 3.0 |
+| Map by [CyclOSM](https://www.cyclosm.org), hosted by OpenStreetMap France | Android app, Cycling | [free, non-profit apps only](https://www.openstreetmap.fr/usage/) |
+| Aerial photos, © IGN | Android app, Satellite in France | [IGN's terms](https://cartes.gouv.fr/cgu/) |
+| [EOxCloudless](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2025) | Android app, Satellite elsewhere | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), non-commercial |
 | MapLibre Native | Android app | BSD 2-Clause, below |
 | AndroidX, Jetpack Compose, Kotlin, OkHttp, Okio, Gson, Guava, Timber, JSpecify | Android app | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | Garmin Connect IQ Mobile SDK | Android app | [Garmin's terms](https://developer.garmin.com/connect-iq/sdk/) |
