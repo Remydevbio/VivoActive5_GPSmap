@@ -1,3 +1,4 @@
+import Toybox.Activity;
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -352,6 +353,25 @@ module Runner {
     f.tapped(195, 370);
     f.onTimerReset();
     return Store.selected() == 9 && !f.free && !f.rec.started();
+}
+
+//! A saved route whose points cannot be read yet opens as soon as they can.
+(:test) function unreadableRouteIsTriedAgain(l as Logger) as Boolean {
+    Application.Storage.clearValues();
+    var rec = new Recorder();
+    rec.add(52.36d, 4.87d);
+    for (var i = 1; i <= 100; i++) { rec.addXY(i * 3.0, 0.0); }
+    var id = rec.save("Mine");
+    var raw = Store.bytes("p" + id) as ByteArray;
+    Application.Storage.deleteValue("p" + id);
+    Store.select(id);
+    var f = new PathField();
+    f.compute(new Activity.Info());
+    Test.assert(f.route == null);
+    Application.Storage.setValue("p" + id, raw);
+    f.compute(new Activity.Info());
+    Test.assert(f.route != null && (f.route as Route).id == id);
+    return true;
 }
 
 (:test) function tapsZoomInAndOut(l as Logger) as Boolean {

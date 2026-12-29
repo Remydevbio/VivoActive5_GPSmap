@@ -21,6 +21,7 @@ class PathField extends WatchUi.DataField {
     var route as Route?;
     var nav as Nav?;
     var rec as Recorder;
+    var unread as String?;  // name of the chosen route while its points cannot be read
     private var _map as MapLayer?;
     private var _rev as Number = -1;
     private var _reversed as Boolean = false;
@@ -127,18 +128,32 @@ class PathField extends WatchUi.DataField {
         _alerted = -1;
         _fix = false;
         free = false;
+        unread = null;
         _course.clear();
         _reversed = Store.flag("rvs", false);
         var e = id == 0 ? null : Store.find(id);
         if (e == null) { return; }
         var raw = Store.bytes("p" + id);
-        if (raw == null || raw.size() < 8) { return; }
+        if (raw == null || raw.size() < 8) {
+            unread = e[Store.E_NAME] as String;
+            return;
+        }
         var r = new Route(e, raw, Store.bytes("t" + id), _reversed);
         var m = new MapLayer();
         m.load(id, e[Store.E_MAPS] as Number);
         route = r;
         nav = new Nav(r);
         _map = m;
+    }
+
+    //! Storage sometimes returns nothing for data that is there a little later.
+    private function retry() as Void {
+        var id = Store.selected();
+        var raw = Store.bytes("p" + id);
+        if (raw != null && raw.size() >= 8) {
+            load(id);
+            WatchUi.requestUpdate();
+        }
     }
 
     private function openPicker() as Void {
@@ -199,6 +214,7 @@ class PathField extends WatchUi.DataField {
     // ---- Once a second ---------------------------------------------------
 
     function compute(info as Activity.Info) as Void {
+        if (unread != null) { retry(); }
         if (_begun && (_picking || _menu) && System.getTimer() - _pickEnd > 0) { _picking = false; _menu = false; }
         var loc = info.currentLocation;
         var q = info.currentLocationAccuracy;
@@ -554,7 +570,7 @@ class PathField extends WatchUi.DataField {
         dc.drawText(cx, _h - 60, Graphics.FONT_MEDIUM, Ui.pace(_pace), mid);
         if (n == null || free) {
             dc.drawText(cx, _h - 24, Graphics.FONT_XTINY, Ui.distance(rec.length), mid);
-            dc.drawText(cx, 62, Graphics.FONT_MEDIUM, n == null ? "New path" : "My way", mid);
+            dc.drawText(cx, 62, Graphics.FONT_MEDIUM, unread != null ? "No route" : (n == null ? "New path" : "My way"), mid);
             return;
         }
         dc.drawText(cx, _h - 24, Graphics.FONT_XTINY, Ui.distance(n.remaining()) + " left", mid);
@@ -606,7 +622,13 @@ class PathField extends WatchUi.DataField {
         var cx = _w / 2;
         var mid = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         var r = route;
-        if (r == null) {
+        if (unread != null) {
+            Ui.color(dc, Ui.WHITE);
+            Ui.fit(dc, cx, 48, Graphics.FONT_SMALL, unread as String, 220);
+            Ui.color(dc, Ui.DIM);
+            dc.drawText(cx, _h / 2 - 20, Graphics.FONT_XTINY, "Cannot open this route", mid);
+            dc.drawText(cx, _h / 2 + 20, Graphics.FONT_XTINY, "Trying again...", mid);
+        } else if (r == null) {
             Ui.color(dc, Ui.ROUTE);
             dc.setPenWidth(6);
             dc.drawLine(cx, _h / 2 - 28, cx, _h / 2 + 28);
